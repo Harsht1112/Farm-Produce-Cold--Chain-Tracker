@@ -1,0 +1,6 @@
+Batch ID: 101
+Name: apple
+Quantity: 50 kg
+Temperature: 4 C
+Location: room 1
+------------------------

@@ -1,12 +1,15 @@
+
 #include <iostream>
-#include<fstream>
+#include <fstream>
 #include <string>
 #include <limits>
 #include <cstring>
-#include <cstdio>
 
 using namespace std;
-// Structure for binary file records
+
+const int MAX_BATCHES = 100;
+
+// Structure for binary file
 struct ProduceRecord
 {
     int batchID;
@@ -15,437 +18,90 @@ struct ProduceRecord
     float temperature;
     char storageLocation[50];
 };
+
+// ================= BASE CLASS =================
+
 class Produce
 {
-private:
+protected:
     int batchID;
     string produceName;
     float quantity;
     float temperature;
     string storageLocation;
 
-    // Static data member
+public:
     static int totalBatches;
 
-public:
-  // Constructor
-  Produce()
- {
-    batchID = 0;
-    quantity = 0;
-    temperature = 0;
- }
-
-   // Destructor
-  ~Produce()
- {
-    cout << "\nProduce object destroyed." << endl;
- }
-
-    // Function to add produce details
-    void addProduce(int id)
+    // Default constructor
+    Produce()
     {
-        this->batchID = id;
+        batchID = 0;
+        produceName = "";
+        quantity = 0;
+        temperature = 0;
+        storageLocation = "";
+    }
 
-        cout << "Enter produce name: ";
+    // Parameterized constructor
+    Produce(int id, string name, float q,
+            float temp, string location)
+    {
+        batchID = id;
+        produceName = name;
+        quantity = q;
+        temperature = temp;
+        storageLocation = location;
+    }
+
+    // Copy constructor
+    Produce(const Produce& p)
+    {
+        batchID = p.batchID;
+        produceName = p.produceName;
+        quantity = p.quantity;
+        temperature = p.temperature;
+        storageLocation = p.storageLocation;
+    }
+
+    // Virtual destructor
+    virtual ~Produce()
+    {
+    }
+
+    // Input function
+    virtual void input()
+    {
+        cout << "Enter Batch ID: ";
+        cin >> batchID;
+
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        cout << "Enter Produce Name: ";
         getline(cin, produceName);
 
-        while (produceName.empty())
-        {
-            cout << "Name cannot be empty. Enter again: ";
-            getline(cin, produceName);
-        }
+        cout << "Enter Quantity (kg): ";
+        cin >> quantity;
 
-        // Validate quantity
-        cout << "Enter quantity (kg): ";
-        while (!(cin >> quantity) || quantity <= 0)
-        {
-            cout << "Invalid quantity! Enter a positive number: ";
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        }
-
-        // Validate temperature
-        cout << "Enter temperature (Celsius): ";
-        while (!(cin >> temperature) ||
-               temperature < -50 || temperature > 50)
-        {
-            cout << "Invalid temperature! Enter between -50 and 50: ";
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        }
+        cout << "Enter Temperature (C): ";
+        cin >> temperature;
 
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
-        cout << "Enter storage location: ";
+        cout << "Enter Storage Location: ";
         getline(cin, storageLocation);
-
-        while (storageLocation.empty())
-        {
-            cout << "Location cannot be empty. Enter again: ";
-            getline(cin, storageLocation);
-        }
-
-        // Increase total batch count
-        totalBatches++;
-
-        cout << "\nBatch added successfully!\n";
-    }
-    // Save produce details to file
-void saveToFile()
-{
-    ofstream file("produce.txt", ios::app);
-
-    if (!file)
-    {
-        cout << "Error opening file!" << endl;
-        return;
     }
 
-    file << batchID << endl;
-    file << produceName << endl;
-    file << quantity << endl;
-    file << temperature << endl;
-    file << storageLocation << endl;
-
-    file.close();
-
-    cout << "Produce saved to file successfully!" << endl;
-}
-    // Read produce details from file
-void readFromFile()
-{
-    ifstream file("produce.txt");
-
-    if (!file)
+    // Display function
+    virtual void displayProduce() const
     {
-        cout << "Error opening file!" << endl;
-        return;
-    }
-
-    int id;
-    string name, location;
-    float qty, temp;
-
-    cout << "\n===== RECORDS FROM FILE =====\n";
-
-    while (file >> id)
-    {
-        file.ignore(numeric_limits<streamsize>::max(), '\n');
-
-        getline(file, name);
-
-        file >> qty >> temp;
-
-        file.ignore(numeric_limits<streamsize>::max(), '\n');
-
-        getline(file, location);
-
-        cout << "\nBatch ID: " << id << endl;
-        cout << "Produce Name: " << name << endl;
-        cout << "Quantity: " << qty << " kg" << endl;
-        cout << "Temperature: " << temp << " C" << endl;
-        cout << "Storage Location: " << location << endl;
-    }
-
-    file.close();
-}
- // Save produce details in binary file
-void saveBinaryToFile()
-{
-    ofstream file("produce.dat", ios::binary | ios::app);
-
-    if (!file)
-    {
-        cout << "Error opening binary file!" << endl;
-        return;
-    }
-
-    ProduceRecord record{};
-
-    record.batchID = batchID;
-
-    strncpy(record.produceName, produceName.c_str(), 49);
-    record.quantity = quantity;
-    record.temperature = temperature;
-
-    strncpy(record.storageLocation, storageLocation.c_str(), 49);
-
-    file.write((char*)&record, sizeof(record));
-
-    file.close();
-
-    cout << "Binary record saved successfully!" << endl;
-}
-
-void readBinaryFromFile()
-{
-    ifstream file("produce.dat", ios::binary);
-
-    if (!file)
-    {
-        cout << "Error opening binary file!" << endl;
-        return;
-    }
-
-    ProduceRecord record;
-
-    cout << "\n===== RECORDS FROM BINARY FILE =====\n";
-
-    while (file.read((char*)&record, sizeof(record)))
-    {
-        cout << "\nBatch ID: " << record.batchID << endl;
-        cout << "Produce Name: " << record.produceName << endl;
-        cout << "Quantity: " << record.quantity << " kg" << endl;
-        cout << "Temperature: " << record.temperature << " C" << endl;
-        cout << "Storage Location: " << record.storageLocation << endl;
-    }
-
-    file.close();
-}
-
-
-void searchBinaryFile()
-{
-    ifstream file("produce.dat", ios::binary);
-
-    if (!file)
-    {
-        cout << "Error opening binary file!" << endl;
-        return;
-    }
-
-    int searchID;
-    cout << "\nEnter Batch ID to search: ";
-    cin >> searchID;
-
-    ProduceRecord record;
-    bool found = false;
-
-    while (file.read((char*)&record, sizeof(record)))
-    {
-        if (record.batchID == searchID)
-        {
-            cout << "\nRecord Found!\n";
-            cout << "Batch ID: " << record.batchID << endl;
-            cout << "Produce Name: " << record.produceName << endl;
-            cout << "Quantity: " << record.quantity << " kg" << endl;
-            cout << "Temperature: " << record.temperature << " C" << endl;
-            cout << "Storage Location: " << record.storageLocation << endl;
-
-            found = true;
-            break;
-        }
-    }
-
-    if (!found)
-    {
-        cout << "Record not found!" << endl;
-    }
-
-    file.close();
-}
-
-void directSearchBinaryFile()
-{
-    ifstream file("produce.dat", ios::binary);
-
-    if (!file)
-    {
-        cout << "Error opening binary file!" << endl;
-        return;
-    }
-
-    int position;
-    cout << "\nEnter record position (1, 2, 3...): ";
-    while (!(cin >> position) || position < 1)
-{
-    cout << "Invalid position! Enter a positive number: ";
-    cin.clear();
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-}
-
-    ProduceRecord record;
-
-    // Move directly to the selected record
-    file.seekg((position - 1) * sizeof(ProduceRecord));
-
-    if (file.read((char*)&record, sizeof(record)))
-    {
-        cout << "\nRecord Found!\n";
-        cout << "Batch ID: " << record.batchID << endl;
-        cout << "Produce Name: " << record.produceName << endl;
-        cout << "Quantity: " << record.quantity << " kg" << endl;
-        cout << "Temperature: " << record.temperature << " C" << endl;
-        cout << "Storage Location: " << record.storageLocation << endl;
-    }
-    else
-    {
-        cout << "Record not found!" << endl;
-    }
-
-    file.close();
-}
-
-void updateBinaryFile()
-{
-    fstream file("produce.dat",
-                 ios::in | ios::out | ios::binary);
-
-    if (!file)
-    {
-        cout << "Error opening binary file!" << endl;
-        return;
-    }
-
-    int position;
-
-    cout << "\nEnter record position to update: ";
-
-while (!(cin >> position) || position < 1)
-{
-    cout << "Invalid position! Enter a positive number: ";
-    cin.clear();
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-}
-
-    ProduceRecord record;
-
-    // Calculate the position of the record
-    streamoff location =
-        (position - 1) * sizeof(ProduceRecord);
-
-    file.seekg(location, ios::beg);
-
-    if (!file.read((char*)&record, sizeof(record)))
-    {
-        cout << "Record not found!" << endl;
-        file.close();
-        return;
-    }
-
-    cout << "\nCurrent Produce: "
-         << record.produceName << endl;
-
-    string name, storage;
-
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-    cout << "Enter new produce name: ";
-getline(cin, name);
-
-while (name.empty())
-{
-    cout << "Name cannot be empty. Enter again: ";
-    getline(cin, name);
-}
-
-    cout << "Enter new quantity: ";
-while (!(cin >> record.quantity) || record.quantity <= 0)
-{
-    cout << "Invalid quantity! Enter again: ";
-    cin.clear();
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-}
-
-cout << "Enter new temperature: ";
-while (!(cin >> record.temperature) ||
-       record.temperature < -50 || record.temperature > 50)
-{
-    cout << "Invalid temperature! Enter between -50 and 50: ";
-    cin.clear();
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-}
-
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-    cout << "Enter new storage location: ";
-    getline(cin, storage);
-
-    // Copy updated details
-    strncpy(record.produceName, name.c_str(), 49);
-    record.produceName[49] = '\0';
-
-    strncpy(record.storageLocation, storage.c_str(), 49);
-    record.storageLocation[49] = '\0';
-
-    // Move writing pointer to the same record
-    file.seekp(location, ios::beg);
-
-    file.write((char*)&record, sizeof(record));
-
-    cout << "\nBinary record updated successfully!" << endl;
-
-    file.close();
-}
-void deleteBinaryRecord()
-{
-    ifstream in("produce.dat", ios::binary);
-    ofstream out("temp.dat", ios::binary);
-
-    if (!in || !out)
-    {
-        cout << "Error opening file!" << endl;
-        return;
-    }
-
-    int position;
-    cout << "\nEnter record position to delete: ";
-
-    while (!(cin >> position) || position < 1)
-    {
-        cout << "Invalid position! Enter again: ";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-    }
-
-    ProduceRecord record;
-    int count = 0;
-    bool found = false;
-
-    while (in.read((char*)&record, sizeof(record)))
-    {
-        count++;
-
-        if (count == position)
-        {
-            found = true;
-            continue;
-        }
-
-        out.write((char*)&record, sizeof(record));
-    }
-
-    in.close();
-    out.close();
-
-    if (!found)
-    {
-        cout << "Record not found!" << endl;
-        std::remove("temp.dat");
-        return;
-    }
-
-    if (std::remove("produce.dat") != 0)
-{
-    cout << "Error deleting original file!" << endl;
-    std::remove("temp.dat");
-    return;
-}
-
-if (std::rename("temp.dat", "produce.dat") != 0)
-{
-    cout << "Error renaming temporary file!" << endl;
-    return;
-}
-    cout << "Record deleted successfully!" << endl;
-}
-
-
-    // Getter function
-    int getBatchID() const
-    {
-        return batchID;
+        cout << "\n---------- Produce Details ----------";
+        cout << "\nBatch ID: " << batchID;
+        cout << "\nProduce Name: " << produceName;
+        cout << "\nQuantity: " << quantity << " kg";
+        cout << "\nTemperature: " << temperature << " C";
+        cout << "\nStorage Location: " << storageLocation;
+        cout << "\n------------------------------------\n";
     }
 
     // Inline function
@@ -454,266 +110,497 @@ if (std::rename("temp.dat", "produce.dat") != 0)
         return quantity;
     }
 
-    // Display batch details
-    void displayProduce() const
+    int getBatchID() const
     {
-        cout << "\n------ Produce Details ------\n";
-        cout << "Batch ID: " << batchID << endl;
-        cout << "Produce Name: " << produceName << endl;
-        cout << "Quantity: " << quantity << " kg" << endl;
-        cout << "Temperature: " << temperature << " C" << endl;
-        cout << "Storage Location: " << storageLocation << endl;
-    }
-    
-void updateProduce()
-{
-    cout << "\n--- Update Produce Details ---\n";
-
-    cout << "Enter new produce name: ";
-    getline(cin, produceName);
-
-    while (produceName.empty())
-    {
-        cout << "Name cannot be empty. Enter again: ";
-        getline(cin, produceName);
+        return batchID;
     }
 
-    cout << "Enter new quantity (kg): ";
-    while (!(cin >> quantity) || quantity <= 0)
+    string getName() const
     {
-        cout << "Invalid quantity! Enter again: ";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        return produceName;
     }
 
-    cout << "Enter new temperature: ";
-    while (!(cin >> temperature) ||
-           temperature < -50 || temperature > 50)
+    float getTemperature() const
     {
-        cout << "Invalid temperature! Enter again: ";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        return temperature;
     }
 
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-    cout << "Enter new storage location: ";
-    getline(cin, storageLocation);
-
-    while (storageLocation.empty())
-    {
-        cout << "Location cannot be empty. Enter again: ";
-        getline(cin, storageLocation);
-    }
-
-    cout << "\nBatch updated successfully!\n";
-}
-
-
-    // Static member function
+    // Static function
     static void showTotalBatches()
     {
-        cout << "\nTotal batches added: " << totalBatches << endl;
+        cout << "\nTotal active batches: "
+             << totalBatches << endl;
     }
 
-    // Friend function declaration
-    friend void showTemperature(const Produce &p);
+    // Friend function
+    friend void showTemperature(const Produce& p);
 
-    // this pointer example
-    void setBatchID(int batchID)
+    // Type conversion: Produce to float
+    operator float() const
     {
-        this->batchID = batchID;
+        return quantity;
+    }
+
+    // Operator ==
+    bool operator==(const Produce& p) const
+    {
+        return batchID == p.batchID;
+    }
+
+    // Operator <
+    bool operator<(const Produce& p) const
+    {
+        return quantity < p.quantity;
+    }
+
+    // Operator !=
+    bool operator!=(const Produce& p) const
+    {
+        return batchID != p.batchID;
+    }
+
+    // Input/output operator
+    friend ostream& operator<<(ostream& out,
+                               const Produce& p);
+
+    friend istream& operator>>(istream& in,
+                               Produce& p);
+
+    // Binary file conversion
+    ProduceRecord toRecord() const;
+
+    void fromRecord(const ProduceRecord& r);
+};
+
+// Static member definition
+int Produce::totalBatches = 0;
+
+// Friend function
+void showTemperature(const Produce& p)
+{
+    cout << "\nTemperature: "
+         << p.temperature << " C\n";
+}
+
+// Output operator
+ostream& operator<<(ostream& out, const Produce& p)
+{
+    out << "\nBatch ID: " << p.batchID;
+    out << "\nName: " << p.produceName;
+    out << "\nQuantity: " << p.quantity;
+    out << "\nTemperature: " << p.temperature;
+    out << "\nLocation: " << p.storageLocation;
+
+    return out;
+}
+
+// Input operator
+istream& operator>>(istream& in, Produce& p)
+{
+    p.input();
+    return in;
+}
+
+// ================= DERIVED CLASS 1 =================
+
+class FreshProduce : public Produce
+{
+private:
+    string harvestDate;
+
+public:
+    FreshProduce()
+    {
+        harvestDate = "Not specified";
+    }
+
+    void input() override
+    {
+        Produce::input();
+
+        cout << "Enter Harvest Date: ";
+        getline(cin, harvestDate);
+    }
+
+    void displayProduce() const override
+    {
+        Produce::displayProduce();
+
+        cout << "Category: Fresh Produce";
+        cout << "\nHarvest Date: "
+             << harvestDate << endl;
     }
 };
 
-// Definition of static data member
-int Produce::totalBatches = 0;
+// ================= DERIVED CLASS 2 =================
 
-// Friend function definition
-void showTemperature(const Produce &p)
+class FrozenProduce : public Produce
 {
-    cout << "Temperature using friend function: "
-         << p.temperature << " C" << endl;
+private:
+    float freezingDuration;
+
+public:
+    FrozenProduce()
+    {
+        freezingDuration = 0;
+    }
+
+    void input() override
+    {
+        Produce::input();
+
+        cout << "Enter Freezing Duration (hours): ";
+        cin >> freezingDuration;
+    }
+
+    void displayProduce() const override
+    {
+        Produce::displayProduce();
+
+        cout << "Category: Frozen Produce";
+        cout << "\nFreezing Duration: "
+             << freezingDuration << " hours\n";
+    }
+};
+
+// ================= FILE HANDLING =================
+
+// Convert object into binary record
+ProduceRecord Produce::toRecord() const
+{
+    ProduceRecord r{};
+
+    r.batchID = batchID;
+
+    strncpy(r.produceName,
+            produceName.c_str(), 49);
+    r.produceName[49] = '\0';
+
+    r.quantity = quantity;
+    r.temperature = temperature;
+
+    strncpy(r.storageLocation,
+            storageLocation.c_str(), 49);
+    r.storageLocation[49] = '\0';
+
+    return r;
 }
 
-int main()
+// Load record into object
+void Produce::fromRecord(const ProduceRecord& r)
 {
-    Produce batches[5];
+    batchID = r.batchID;
+    produceName = r.produceName;
+    quantity = r.quantity;
+    temperature = r.temperature;
+    storageLocation = r.storageLocation;
+}
 
-    int n;
+// Save data to both files
+void saveFiles(Produce batches[], int n)
+{
+    // Binary file
+    ofstream binaryFile("produce.dat",
+                       ios::binary | ios::trunc);
 
-    // Validate number of batches
-    cout << "Enter number of batches (1-5): ";
-
-    while (!(cin >> n) || n < 1 || n > 5)
+    if (!binaryFile)
     {
-        cout << "Invalid number! Enter between 1 and 5: ";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Error saving binary file!\n";
+        return;
     }
 
-    // Add batches
+    // Text file
+    ofstream textFile("produce.txt",
+                     ios::trunc);
+
+    if (!textFile)
+    {
+        cout << "Error saving text file!\n";
+        binaryFile.close();
+        return;
+    }
+
     for (int i = 0; i < n; i++)
     {
-        int id;
-        bool duplicate;
+        ProduceRecord r = batches[i].toRecord();
 
-        cout << "\nEnter details for batch " << i + 1 << endl;
+        binaryFile.write(
+            reinterpret_cast<char*>(&r),
+            sizeof(r));
 
-        do
-        {
-            cout << "Enter Batch ID: ";
+        textFile << "Batch ID: "
+                 << r.batchID << endl;
 
-            while (!(cin >> id) || id <= 0)
-            {
-                cout << "Invalid ID! Enter a positive number: ";
-                cin.clear();
-                cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            }
+        textFile << "Name: "
+                 << r.produceName << endl;
 
-            duplicate = false;
+        textFile << "Quantity: "
+                 << r.quantity << " kg" << endl;
 
-            // Check duplicate ID
-            for (int j = 0; j < i; j++)
-            {
-                if (batches[j].getBatchID() == id)
-                {
-                    duplicate = true;
-                    cout << "Batch ID already exists! Try another ID.\n";
-                    break;
-                }
-            }
+        textFile << "Temperature: "
+                 << r.temperature << " C" << endl;
 
-        } while (duplicate);
+        textFile << "Location: "
+                 << r.storageLocation << endl;
 
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-        batches[i].addProduce(id);
-        // save batch details to file
-        batches[i].saveToFile();
-        // save batch details to binary file
-        batches[i].saveBinaryToFile();
+        textFile << "------------------------\n";
     }
 
-       // Read records from file
-batches[0].readFromFile();
-batches[0].readBinaryFromFile();
-batches[0].searchBinaryFile();
-batches[0].directSearchBinaryFile();
-batches[0].updateBinaryFile();
-batches[0].readBinaryFromFile();
-batches[0].deleteBinaryRecord();
-batches[0].readBinaryFromFile();
-    // Display all batches
-    cout << "\n========== ALL BATCHES ==========\n";
+    binaryFile.close();
+    textFile.close();
+
+    cout << "Files saved successfully!\n";
+}
+
+// Load records from binary file
+int loadBinaryFile(Produce batches[])
+{
+    ifstream file("produce.dat", ios::binary);
+
+    if (!file)
+        return 0;
+
+    ProduceRecord r;
+    int count = 0;
+
+    while (file.read(reinterpret_cast<char*>(&r),
+                     sizeof(r)))
+    {
+        if (count < MAX_BATCHES)
+        {
+            batches[count].fromRecord(r);
+            count++;
+        }
+    }
+
+    file.close();
+
+    return count;
+}
+
+// Read text file
+void readTextFile()
+{
+    ifstream file("produce.txt");
+
+    if (!file)
+    {
+        cout << "\nText file not found!\n";
+        return;
+    }
+
+    string line;
+
+    cout << "\n========== TEXT FILE ==========\n";
+
+    while (getline(file, line))
+    {
+        cout << line << endl;
+    }
+
+    file.close();
+}
+
+// Read binary file
+void readBinaryFile()
+{
+    ifstream file("produce.dat", ios::binary);
+
+    if (!file)
+    {
+        cout << "\nBinary file not found!\n";
+        return;
+    }
+
+    ProduceRecord r;
+
+    cout << "\n========== BINARY FILE ==========\n";
+
+    while (file.read(reinterpret_cast<char*>(&r),
+                     sizeof(r)))
+    {
+        cout << "\nBatch ID: " << r.batchID;
+        cout << "\nName: " << r.produceName;
+        cout << "\nQuantity: " << r.quantity;
+        cout << "\nTemperature: " << r.temperature;
+        cout << "\nLocation: " << r.storageLocation;
+        cout << "\n----------------------------\n";
+    }
+
+    file.close();
+}
+
+// ================= VALIDATION =================
+
+bool validProduce(const Produce& p)
+{
+    if (p.getBatchID() <= 0)
+        return false;
+
+    if (p.getName().empty())
+        return false;
+
+    if (p.getQuantity() <= 0)
+        return false;
+
+    if (p.getTemperature() < -50 ||
+        p.getTemperature() > 50)
+        return false;
+
+    return true;
+}
+
+// Check duplicate IDs
+bool duplicateID(Produce batches[],
+                 int n, int id)
+{
+    for (int i = 0; i < n; i++)
+    {
+        if (batches[i].getBatchID() == id)
+            return true;
+    }
+
+    return false;
+}
+
+// ================= CRUD OPERATIONS =================
+
+// Add batch
+void addBatch(Produce batches[], int& n)
+{
+    if (n >= MAX_BATCHES)
+    {
+        cout << "\nStorage is full!\n";
+        return;
+    }
+
+    Produce temp;
+
+    cout << "\n===== ADD BATCH =====\n";
+
+    cin >> temp;
+
+    if (!validProduce(temp))
+    {
+        cout << "\nInvalid data entered!\n";
+        cout << "ID must be positive.\n";
+        cout << "Name cannot be empty.\n";
+        cout << "Quantity must be positive.\n";
+        cout << "Temperature must be between -50 and 50.\n";
+        return;
+    }
+
+    if (duplicateID(batches, n,
+                    temp.getBatchID()))
+    {
+        cout << "\nBatch ID already exists!\n";
+        return;
+    }
+
+    batches[n] = temp;
+    n++;
+
+    Produce::totalBatches = n;
+
+    saveFiles(batches, n);
+
+    cout << "\nBatch added successfully!\n";
+}
+
+// Display batches
+void displayAll(Produce batches[], int n)
+{
+    if (n == 0)
+    {
+        cout << "\nNo batches available!\n";
+        return;
+    }
 
     for (int i = 0; i < n; i++)
     {
         batches[i].displayProduce();
     }
+}
 
-    // Search batch by ID
-    int searchID;
-    bool found = false;
+// Search batch
+void searchBatch(Produce batches[], int n)
+{
+    int id;
 
     cout << "\nEnter Batch ID to search: ";
-
-    while (!(cin >> searchID) || searchID <= 0)
-    {
-        cout << "Enter a valid positive Batch ID: ";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-    }
+    cin >> id;
 
     for (int i = 0; i < n; i++)
     {
-        if (batches[i].getBatchID() == searchID)
+        if (batches[i].getBatchID() == id)
         {
-            cout << "\nBatch found!\n";
+            cout << "\nRecord found!\n";
             batches[i].displayProduce();
-            found = true;
-
-            // Call friend function
-            showTemperature(batches[i]);
-
-            // Call inline function
-            cout << "Quantity using inline function: "
-                 << batches[i].getQuantity() << " kg\n";
-
-            break;
+            return;
         }
     }
 
-    if (!found)
-    {
-        cout << "\nBatch not found!\n";
-    }
-
-    // Static member function call
-    Produce::showTotalBatches();
-
-    // Pointer to object
-    Produce *ptr = &batches[0];
-
-    cout << "\nDisplaying first batch using pointer:\n";
-    ptr->displayProduce();
-
-    // UPDATE OPERATION
-int updateID;
-bool foundUpdate = false;
-
-cout << "\nEnter Batch ID to update: ";
-while (!(cin >> updateID) || updateID <= 0)
-{
-    cout << "Invalid ID! Enter a positive Batch ID: ";
-    cin.clear();
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cout << "\nRecord not found!\n";
 }
 
-for (int i = 0; i < n; i++)
+// Update batch
+void updateBatch(Produce batches[], int n)
 {
-    if (batches[i].getBatchID() == updateID)
-    {
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    int id;
 
-        batches[i].updateProduce();
-        foundUpdate = true;
-        break;
-    }
-}
-
-if (!foundUpdate)
-{
-    cout << "Batch not found!\n";
-}
-    
-    // DELETE OPERATION
-    int deleteID;
-    bool foundDelete = false;
-
-    cout << "\nEnter Batch ID to delete: ";
-
-while (!(cin >> deleteID) || deleteID <= 0)
-{
-    cout << "Invalid ID! Enter a positive Batch ID: ";
-    cin.clear();
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-}
+    cout << "\nEnter Batch ID to update: ";
+    cin >> id;
 
     for (int i = 0; i < n; i++)
     {
-        if (batches[i].getBatchID() == deleteID)
+        if (batches[i].getBatchID() == id)
+        {
+            cout << "\nEnter updated details:\n";
+
+            Produce temp;
+            cin >> temp;
+
+            if (!validProduce(temp))
+            {
+                cout << "\nInvalid data!\n";
+                return;
+            }
+
+            // Keep the original ID
+            if (temp.getBatchID() != id)
+            {
+                cout << "\nBatch ID cannot be changed!\n";
+                return;
+            }
+
+            batches[i] = temp;
+
+            saveFiles(batches, n);
+
+            cout << "\nBatch updated successfully!\n";
+            return;
+        }
+    }
+
+    cout << "\nRecord not found!\n";
+}
+
+// Delete batch
+void deleteBatch(Produce batches[], int& n)
+{
+    int id;
+
+    cout << "\nEnter Batch ID to delete: ";
+    cin >> id;
+
+    for (int i = 0; i < n; i++)
+    {
+        if (batches[i].getBatchID() == id)
         {
             char confirm;
 
-            cout << "Are you sure you want to delete? (y/n): ";
+            cout << "Are you sure? (y/n): ";
             cin >> confirm;
-            while (confirm != 'y' && confirm != 'Y' &&
-       confirm != 'n' && confirm != 'N')
-{
-    cout << "Please enter y or n: ";
-    cin >> confirm;
-}
 
             if (confirm == 'y' || confirm == 'Y')
             {
@@ -724,36 +611,249 @@ while (!(cin >> deleteID) || deleteID <= 0)
 
                 n--;
 
-                cout << "Batch deleted successfully!\n";
+                Produce::totalBatches = n;
+
+                saveFiles(batches, n);
+
+                cout << "\nBatch deleted successfully!\n";
             }
             else
             {
-                cout << "Deletion cancelled.\n";
+                cout << "\nDeletion cancelled.\n";
             }
 
-            foundDelete = true;
-            break;
+            return;
         }
     }
 
-    if (!foundDelete)
-    {
-        cout << "Batch not found!\n";
-    }
-    // Display batches after deletion
-cout << "\n========== REMAINING BATCHES ==========\n";
+    cout << "\nRecord not found!\n";
+}
 
-for (int i = 0; i < n; i++)
+// ================= CA3 DEMONSTRATIONS =================
+
+// Polymorphism
+void polymorphismDemo()
 {
-    batches[i].displayProduce();
+    cout << "\n===== POLYMORPHISM =====\n";
+
+    FreshProduce fresh;
+    FrozenProduce frozen;
+
+    Produce* ptr;
+
+    ptr = &fresh;
+
+    cout << "\nFresh Produce:\n";
+    ptr->displayProduce();
+
+    ptr = &frozen;
+
+    cout << "\nFrozen Produce:\n";
+    ptr->displayProduce();
 }
-if (n == 0)
+
+// Dynamic memory
+void dynamicMemoryDemo()
 {
-    cout << "No batches available.\n";
+    cout << "\n===== DYNAMIC MEMORY =====\n";
+
+    Produce* ptr = new FreshProduce();
+
+    ptr->input();
+
+    cout << "\nDisplaying through base pointer:\n";
+
+    ptr->displayProduce();
+
+    delete ptr;
+
+    cout << "\nMemory released successfully!\n";
 }
-if (n > 0)
+
+// Copy constructor
+void copyConstructorDemo()
 {
-    batches[0].readBinaryFromFile();
+    cout << "\n===== COPY CONSTRUCTOR =====\n";
+
+    Produce original;
+
+    cout << "\nEnter original details:\n";
+    original.input();
+
+    Produce copied(original);
+
+    cout << "\nOriginal:\n";
+    original.displayProduce();
+
+    cout << "\nCopied:\n";
+    copied.displayProduce();
 }
+
+// Operator overloading
+void operatorDemo()
+{
+    cout << "\n===== OPERATOR OVERLOADING =====\n";
+
+    Produce p1, p2;
+
+    cout << "\nEnter first produce:\n";
+    cin >> p1;
+
+    cout << "\nEnter second produce:\n";
+    cin >> p2;
+
+    cout << "\nFirst produce:\n" << p1;
+
+    cout << "\nSecond produce:\n" << p2;
+
+    if (p1 == p2)
+        cout << "\nBatch IDs are equal.\n";
+    else
+        cout << "\nBatch IDs are different.\n";
+
+    if (p1 != p2)
+        cout << "Objects are not equal.\n";
+
+    if (p1 < p2)
+        cout << "First batch has less quantity.\n";
+    else
+        cout << "First batch has greater/equal quantity.\n";
+
+    // Type conversion to float
+    float q = p1;
+
+    cout << "\nConverted quantity: "
+         << q << " kg\n";
+}
+
+// Pointer demo
+void pointerDemo(Produce batches[], int n)
+{
+    if (n == 0)
+    {
+        cout << "\nNo batch available!\n";
+        return;
+    }
+
+    Produce* ptr = &batches[0];
+
+    cout << "\n===== POINTER DEMO =====\n";
+
+    ptr->displayProduce();
+}
+
+// ================= MAIN =================
+
+int main()
+{
+    Produce batches[MAX_BATCHES];
+
+    int n = loadBinaryFile(batches);
+
+    Produce::totalBatches = n;
+
+    cout << "\n======================================";
+    cout << "\n FARM PRODUCE COLD-CHAIN TRACKER";
+    cout << "\n======================================";
+
+    cout << "\nLoaded batches: " << n << endl;
+
+    int choice;
+
+    do
+    {
+        cout << "\n\n========== MAIN MENU ==========\n";
+        cout << "1. Add Batch\n";
+        cout << "2. Display All Batches\n";
+        cout << "3. Search Batch\n";
+        cout << "4. Update Batch\n";
+        cout << "5. Delete Batch\n";
+        cout << "6. Read Text File\n";
+        cout << "7. Read Binary File\n";
+        cout << "8. Show Total Batches\n";
+        cout << "9. Friend Function Demo\n";
+        cout << "10. Pointer Demo\n";
+        cout << "11. Inheritance and Polymorphism\n";
+        cout << "12. Dynamic Memory Demo\n";
+        cout << "13. Copy Constructor Demo\n";
+        cout << "14. Operator Overloading Demo\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter choice: ";
+        cin >> choice;
+
+        switch (choice)
+        {
+            case 1:
+                addBatch(batches, n);
+                break;
+
+            case 2:
+                displayAll(batches, n);
+                break;
+
+            case 3:
+                searchBatch(batches, n);
+                break;
+
+            case 4:
+                updateBatch(batches, n);
+                break;
+
+            case 5:
+                deleteBatch(batches, n);
+                break;
+
+            case 6:
+                readTextFile();
+                break;
+
+            case 7:
+                readBinaryFile();
+                break;
+
+            case 8:
+                Produce::showTotalBatches();
+                break;
+
+            case 9:
+                if (n > 0)
+                    showTemperature(batches[0]);
+                else
+                    cout << "No batch available!\n";
+                break;
+
+            case 10:
+                pointerDemo(batches, n);
+                break;
+
+            case 11:
+                polymorphismDemo();
+                break;
+
+            case 12:
+                dynamicMemoryDemo();
+                break;
+
+            case 13:
+                copyConstructorDemo();
+                break;
+
+            case 14:
+                operatorDemo();
+                break;
+
+            case 0:
+                cout << "\nExiting program...\n";
+                break;
+
+            default:
+                cout << "\nInvalid choice!\n";
+        }
+
+    } while (choice != 0);
+
+    cout << "\nProgram ended successfully!\n";
+
     return 0;
 }
